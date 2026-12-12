@@ -12,9 +12,11 @@ import { compareGearSet, CURRENT_ROTATION_SETUP, CURRENT_SETTINGS_SETUP, CURRENT
 import { toastManager } from '@ui-kit/Toast';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
+import { addUnequippedBulkItems } from '../gear/items';
 import { type BulkFinishedRequest, bulkResultKey, equipAndToast, rankEncounterResults } from './results';
 
 vi.mock('@features/settings/model/saved_settings', () => ({ applySavedSettings: vi.fn() }));
+vi.mock('../gear/items', () => ({ addUnequippedBulkItems: vi.fn() }));
 
 const ARMS_SETUP: BulkTalentSetup = { name: 'Arms', talentsString: '3030500130', isCurrent: false };
 
@@ -452,7 +454,7 @@ describe('rankEncounterResults', () => {
 
 describe('equipAndToast', () => {
 	const hostWith = () => {
-		const player = { setGear: vi.fn(), setTalentsString: vi.fn(), setAplRotation: vi.fn(), setBonusStats: vi.fn() };
+		const player = { getGear: () => current, setGear: vi.fn(), setTalentsString: vi.fn(), setAplRotation: vi.fn(), setBonusStats: vi.fn() };
 		return { player, host: { player } as unknown as IndividualSimHost<any> };
 	};
 	const opener = rotationNamed('Opener', simple('{"useOpener":true}'));
@@ -464,6 +466,7 @@ describe('equipAndToast', () => {
 
 	beforeEach(() => {
 		vi.mocked(applySavedSettings).mockClear();
+		vi.mocked(addUnequippedBulkItems).mockClear();
 		toast = vi.spyOn(toastManager, 'add').mockReturnValue('toast');
 	});
 
@@ -479,6 +482,7 @@ describe('equipAndToast', () => {
 		expect(player.setBonusStats).toHaveBeenCalledWith(STRENGTH);
 		expect(applySavedSettings).toHaveBeenCalledOnce();
 		expect(applySavedSettings).toHaveBeenCalledWith(host, HEALER.settings);
+		expect(addUnequippedBulkItems).toHaveBeenCalledWith(player, current, set2);
 	});
 
 	it('leaves the settings alone for a row under the current settings', () => {
@@ -496,6 +500,9 @@ describe('equipAndToast', () => {
 
 		expect(equip(host, row(set2, { talents: ARMS_SETUP }))).toBe('bulk_tab.results.gear_equipped');
 		expect(player.setGear).toHaveBeenCalledWith(set2);
+		// The gear the row takes off goes to the batch, once the new gear is on.
+		expect(addUnequippedBulkItems).toHaveBeenCalledWith(player, current, set2);
+		expect(player.setGear.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(addUnequippedBulkItems).mock.invocationCallOrder[0]);
 		expect(player.setTalentsString).not.toHaveBeenCalled();
 		expect(player.setAplRotation).not.toHaveBeenCalled();
 		expect(player.setBonusStats).not.toHaveBeenCalled();

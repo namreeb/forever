@@ -9,11 +9,12 @@ import { PlayerSpecs } from '@sim/player/specs';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { createSimStore, seedKeyed } from '@sim/state/sim_store';
+import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
 import { toastManager } from '@ui-kit/Toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bulkGroupListsItem, createBulkAddGearData, createBulkGearData } from './gear_data';
-import { addBulkItems, loadEquippedBulkItems, removeBulkItemByIndex, seedBulkPickerGroups, updateBulkItem } from './items';
+import { addBulkItems, addUnequippedBulkItems, loadEquippedBulkItems, removeBulkItemByIndex, seedBulkPickerGroups, updateBulkItem } from './items';
 
 vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
 
@@ -332,5 +333,24 @@ describe('hand groups', () => {
 		expect(groupsOf(of).get(BulkSimItemSlot.ItemSlotMainHand)).toEqual([{ index: 1, item: sword }]);
 		expect(groupsOf(of).has(BulkSimItemSlot.ItemSlotHandWeapon)).toBe(false);
 		expect([...groupsOf(of).keys()].slice(-3)).toEqual([BulkSimItemSlot.ItemSlotMainHand, BulkSimItemSlot.ItemSlotOffHand, BulkSimItemSlot.ItemSlotRanged]);
+	});
+});
+
+describe('addUnequippedBulkItems', () => {
+	it('adds the item the new gear takes off', () => {
+		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(2));
+
+		expect(bulkState(player).items.map(spec => spec?.id)).toEqual([HELM_ID]);
+		expect(
+			bulkState(player)
+				.pickerGroups.get(BulkSimItemSlot.ItemSlotHead)
+				?.map(entry => entry.index),
+		).toEqual([0]);
+	});
+
+	it('adds nothing for an item the new gear still wears', () => {
+		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(HELM_ID));
+
+		expect(bulkState(player).items).toEqual([]);
 	});
 });
