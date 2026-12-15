@@ -45,6 +45,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DropsSetupProvider } from '../../context/DropsSetupContext';
 import { setDropsMetric, setDropsOrder, setDropsSources } from '../../model/drops/settings';
+import { seedBulkPickerGroups } from '../../model/gear/items';
 import { runBulkBatch } from '../../model/run/run';
 import { DropsResults } from './DropsResults';
 
@@ -132,6 +133,8 @@ const mount = ({
 			},
 		},
 	});
+	// Equipping a row moves the gear it takes off into the batch's groups, which the page seeds at its start.
+	seedBulkPickerGroups(player);
 	// The item cells' tooltips read the worn gear from the player's slice.
 	seedKeyed(player.sim.store, 'players', 0, { gear, v: zeroVersions(PLAYER_FIELDS) } as unknown as PlayerSlice);
 	if (phase !== undefined) patchSlice(player.sim.store, 'sim', { phase });
@@ -501,8 +504,9 @@ describe('DropsResults', () => {
 		fireEvent.click(within(rowOf(FELSTRIKER)).getByRole('button', { name: 'bulk_tab.results.equip_button' }));
 
 		const [[toast]] = toastAdd.mock.calls as unknown as [[{ variant: string; body: ReactNode }]];
-		render(<SimHostProvider host={{ player, sim: player.sim } as never}>{toast.body}</SimHostProvider>);
-		const again = screen.getByTestId('drops-run-again') as HTMLButtonElement;
+		// The tab offers the same button once the equip leaves its results out of date, so look inside the toast.
+		const { container } = render(<SimHostProvider host={{ player, sim: player.sim } as never}>{toast.body}</SimHostProvider>);
+		const again = within(container).getByTestId('drops-run-again') as HTMLButtonElement;
 		expect(again.textContent).toBe(`${RESULTS}.run_again`);
 		expect(again.disabled).toBe(true);
 

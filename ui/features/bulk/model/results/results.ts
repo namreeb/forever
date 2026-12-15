@@ -12,7 +12,7 @@ import { toastManager, type ToastOptions } from '@ui-kit/Toast';
 import { bonusStatsKey } from '../builds/gear_setups';
 import { rotationKey } from '../builds/rotations';
 import { settingsContentKey } from '../builds/settings_entries';
-import { addUnequippedBulkItems } from '../gear/items';
+import { moveBulkItemsForGearChange } from '../gear/items';
 import type { CoreBulkSimResult } from '../run/core_sim';
 import { metricLead } from './row_metrics';
 import { buildTieChains } from './tie_chains';
@@ -106,15 +106,15 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 
 // A row no gear setup stands for applies the gear only: a Gear-mode row, and the Builds reference row, which is the live
 // setup. Any other Builds row applies its talents, rotation and its gear setup's bonus stats too. A row run under the
-// current settings leaves the settings alone. The items the row takes off join the batch, so the next run still tries
-// them.
+// current settings leaves the settings alone. The items the row takes off join the batch and the ones it puts on leave
+// it, so the next run tries each owned copy once.
 const equipBulkResult = (host: IndividualSimHost<any>, result: BulkRankedResult): BulkEquipped => {
 	const { player } = host;
 	const { gearSetup, talents, settings } = result;
 	const previousGear = player.getGear();
 	if (!gearSetup) {
 		player.setGear(result.gear);
-		addUnequippedBulkItems(player, previousGear, result.gear);
+		moveBulkItemsForGearChange(player, previousGear, result.gear);
 		return 'gear';
 	}
 	batch(() => {
@@ -124,7 +124,7 @@ const equipBulkResult = (host: IndividualSimHost<any>, result: BulkRankedResult)
 		player.setBonusStats(gearSetup.bonusStats);
 		if (settings?.settings) applySavedSettings(host, settings.settings);
 	});
-	addUnequippedBulkItems(player, previousGear, result.gear);
+	moveBulkItemsForGearChange(player, previousGear, result.gear);
 	return 'build';
 };
 

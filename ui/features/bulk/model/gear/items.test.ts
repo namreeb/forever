@@ -7,6 +7,7 @@ import type { Player } from '@sim/player/player';
 import type { PlayerSpec } from '@sim/player/player_spec';
 import { PlayerSpecs } from '@sim/player/specs';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import type { Gear } from '@sim/proto/gear';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { createSimStore, seedKeyed } from '@sim/state/sim_store';
 import { compareGearSet } from '@testing/storybook/fixtures/bulk-compare';
@@ -14,7 +15,7 @@ import { toastManager } from '@ui-kit/Toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bulkGroupListsItem, createBulkAddGearData, createBulkGearData } from './gear_data';
-import { addBulkItems, addUnequippedBulkItems, loadEquippedBulkItems, removeBulkItemByIndex, seedBulkPickerGroups, updateBulkItem } from './items';
+import { addBulkItems, loadEquippedBulkItems, moveBulkItemsForGearChange, removeBulkItemByIndex, seedBulkPickerGroups, updateBulkItem } from './items';
 
 vi.mock('@ui-kit/Toast', () => ({ toastManager: { add: vi.fn() } }));
 
@@ -336,9 +337,9 @@ describe('hand groups', () => {
 	});
 });
 
-describe('addUnequippedBulkItems', () => {
+describe('moveBulkItemsForGearChange', () => {
 	it('adds the item the new gear takes off', () => {
-		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(2));
+		moveBulkItemsForGearChange(player, compareGearSet(HELM_ID), compareGearSet(2));
 
 		expect(bulkState(player).items.map(spec => spec?.id)).toEqual([HELM_ID]);
 		expect(
@@ -349,8 +350,28 @@ describe('addUnequippedBulkItems', () => {
 	});
 
 	it('adds nothing for an item the new gear still wears', () => {
-		addUnequippedBulkItems(player, compareGearSet(HELM_ID), compareGearSet(HELM_ID));
+		moveBulkItemsForGearChange(player, compareGearSet(HELM_ID), compareGearSet(HELM_ID));
 
 		expect(bulkState(player).items).toEqual([]);
+	});
+
+	it('takes the item the new gear puts on out of the batch', () => {
+		patchBulkState(player, { items: [helmSpec], pickerGroups: new Map([[BulkSimItemSlot.ItemSlotHead, [{ index: 0, item: helm }]]]) });
+
+		moveBulkItemsForGearChange(player, compareGearSet(2), compareGearSet(HELM_ID));
+
+		expect(bulkState(player).items).toEqual([null]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotHead)).toEqual([]);
+	});
+
+	it('keeps a batch ring with another random suffix than the ring the new gear puts on', () => {
+		const eagleRing = ItemSpec.create({ id: RING_ID, randomSuffix: 2 });
+		patchBulkState(player, { items: [eagleRing] });
+		const bearRing = { id: RING_ID, asSpec: () => ItemSpec.create({ id: RING_ID, randomSuffix: 1 }) };
+		const next = { getEquippedItems: () => [bearRing] } as unknown as Gear;
+
+		moveBulkItemsForGearChange(player, { getEquippedItems: () => [] } as unknown as Gear, next);
+
+		expect(bulkState(player).items).toEqual([eagleRing]);
 	});
 });
