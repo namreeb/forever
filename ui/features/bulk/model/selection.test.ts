@@ -26,7 +26,7 @@ const ROBE = makeUIItem({ id: 1002, name: 'Robe', type: ItemType.ItemTypeChest, 
 const SCHOLOMANCE = 'drop:2057:10508';
 const STRATHOLME = 'drop:2017:10440';
 
-const helmSpec = ItemSpec.create({ id: HELM.id, enchant: 2543 });
+const helmSpec = ItemSpec.create({ id: HELM.id });
 const ringSpec = ItemSpec.create({ id: RING.id, randomSuffix: 12727 });
 const undead = BulkEnchantPreset.create({ name: 'Undead', slots: [{ slot: ItemSlot.ItemSlotBack, effectIds: [849] }], checked: true });
 const beasts = BulkEnchantPreset.create({ name: 'Beasts', slots: [{ slot: ItemSlot.ItemSlotHead, effectIds: [1503] }] });
@@ -66,7 +66,7 @@ describe('bulkSelectionOf', () => {
 		expect(bulkState(viewer).dropsExcluded).toEqual([3, 7]);
 	});
 
-	it('reads the Combinations items with their enchant and suffix, and they load back', async () => {
+	it('reads the Combinations items with their suffix, and they load back', async () => {
 		const sender = await batchPlayer('gear');
 		addBulkItems(sender, [helmSpec, ringSpec], true);
 
@@ -145,7 +145,8 @@ describe('applyBulkSelection', () => {
 		setDropsExcluded(viewer, [9]);
 		addBulkItems(viewer, [ringSpec], true);
 
-		applyBulkSelection(viewer, BulkSelection.create({ combinations: { items: [helmSpec] } }));
+		// A file's pick may carry an enchant, which the batch list leaves out.
+		applyBulkSelection(viewer, BulkSelection.create({ combinations: { items: [ItemSpec.create({ id: HELM.id, enchant: 2543 })] } }));
 
 		expect(bulkState(viewer).items).toEqual([helmSpec]);
 		expect(bulkState(viewer).dropsSources).toEqual([STRATHOLME]);

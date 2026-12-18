@@ -20,7 +20,7 @@ vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/work
 
 const HELM = makeUIItem({ id: 1000, name: 'Helm', type: ItemType.ItemTypeHead, armorType: ArmorType.ArmorTypeCloth, unique: false });
 const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
-const ringSpec = ItemSpec.create({ id: RING.id, enchant: 2543 });
+const ringSpec = ItemSpec.create({ id: RING.id });
 
 const saveChecked = (player: Player<any>, name: string, effectIds: number[]) => {
 	saveEnchantPreset(player, { name, slots: [{ slot: ItemSlot.ItemSlotBack, effectIds }] });

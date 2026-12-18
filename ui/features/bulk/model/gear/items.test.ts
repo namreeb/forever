@@ -337,6 +337,33 @@ describe('hand groups', () => {
 	});
 });
 
+describe('a batch entry', () => {
+	const enchantedHelm = ItemSpec.create({ id: HELM_ID, enchant: 1503 });
+
+	it('holds the added item without the enchant its spec carries, and shows none', () => {
+		addBulkItems(player, [enchantedHelm], true);
+
+		expect(bulkState(player).items).toEqual([helmSpec]);
+		expect(bulkState(player).pickerGroups.get(BulkSimItemSlot.ItemSlotHead)).toEqual([{ index: 0, item: helm }]);
+	});
+
+	it('holds the item a row is changed to without its enchant', () => {
+		addBulkItems(player, [ringSpec], true);
+
+		updateBulkItem(player, 0, ItemSpec.create({ id: OTHER_RING_ID, enchant: 1503 }));
+
+		expect(bulkState(player).items).toEqual([otherRingSpec]);
+	});
+
+	it('takes off the gear an item it holds without the enchant worn on it', () => {
+		const wornHelm = { id: HELM_ID, asSpec: () => enchantedHelm };
+
+		moveBulkItemsForGearChange(player, { getEquippedItems: () => [wornHelm] } as unknown as Gear, { getEquippedItems: () => [] } as unknown as Gear);
+
+		expect(bulkState(player).items).toEqual([helmSpec]);
+	});
+});
+
 describe('moveBulkItemsForGearChange', () => {
 	it('adds the item the new gear takes off', () => {
 		moveBulkItemsForGearChange(player, compareGearSet(HELM_ID), compareGearSet(2));

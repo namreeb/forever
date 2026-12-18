@@ -17,7 +17,7 @@ import { createSettingsJson, JSON_EXPORTER } from './json';
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
 
 const RING = makeUIItem({ id: 1001, name: 'Ring', type: ItemType.ItemTypeFinger, unique: false });
-const ringSpec = ItemSpec.create({ id: RING.id, enchant: 2543, randomSuffix: 12727 });
+const ringSpec = ItemSpec.create({ id: RING.id, randomSuffix: 12727 });
 const SCHOLOMANCE = 'drop:2057:10508';
 
 beforeAll(() => serveDatabase(UIDatabase.create({ items: [RING] })));

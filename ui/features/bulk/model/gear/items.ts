@@ -18,6 +18,12 @@ type PickerGroups = Map<BulkSimItemSlot, readonly BulkPickerEntry[]>;
 const isSecondaryBulkSlot = (slot: ItemSlot, bulkSlot: BulkSimItemSlot) =>
 	isSecondaryItemSlot(slot) || (bulkSlot === BulkSimItemSlot.ItemSlotHandWeapon && slot === ItemSlot.ItemSlotOffHand);
 
+// A batch entry is the item and its random suffix alone. Its enchant comes from the worn slot or the enchant presets
+// (`replaceItem` in the generator), so an enchant an import or the worn gear carries is left out here.
+const bulkItemSpec = ({ id, randomSuffix }: ItemSpec): ItemSpec => ItemSpec.create({ id, randomSuffix });
+
+const sameBulkItem = (a: ItemSpec, b: ItemSpec): boolean => a.id === b.id && a.randomSuffix === b.randomSuffix;
+
 const lookupItem = (player: Player<any>, item: ItemSpec): EquippedItem | null => player.sim.db.lookupItemSpec(item)?.withDynamicStats() ?? null;
 
 /**
@@ -80,7 +86,7 @@ export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = fa
 	const batch = bulkState(player).items.slice();
 	const groups = new Map(bulkState(player).pickerGroups);
 	let unwearable = 0;
-	items.forEach(item => {
+	items.map(bulkItemSpec).forEach(item => {
 		const equippedItem = lookupItem(player, item);
 		const bulkSlots = equippedItem ? eligibleBulkSlots(player, equippedItem, hands) : [];
 		if (!equippedItem || !bulkSlots.length) {
@@ -100,9 +106,6 @@ export const addBulkItems = (player: Player<any>, items: ItemSpec[], silent = fa
 
 export const addBulkItem = (player: Player<any>, item: ItemSpec) => addBulkItems(player, [item]);
 
-// Two copies of an item, whatever their enchants. Another random suffix makes it another item.
-const wornItemKey = ({ id, randomSuffix }: ItemSpec) => `${id}:${randomSuffix}`;
-
 /**
  * Moves items between the worn gear and the batch for a gear change from `previous` to `next`: each copy `next`
  * takes off joins the batch, and each copy it puts on leaves the batch.
@@ -118,8 +121,8 @@ export const moveBulkItemsForGearChange = (player: Player<any>, previous: Gear, 
 		const worn = new Map<string, ItemSpec[]>();
 		gear.getEquippedItems().forEach(item => {
 			if (!item) return;
-			const spec = item.asSpec();
-			const key = wornItemKey(spec);
+			const spec = bulkItemSpec(item.asSpec());
+			const key = `${spec.id}:${spec.randomSuffix}`;
 			worn.set(key, [...(worn.get(key) ?? []), spec]);
 		});
 		return worn;
@@ -129,9 +132,7 @@ export const moveBulkItemsForGearChange = (player: Player<any>, previous: Gear, 
 
 	after.forEach((specs, key) => {
 		specs.slice(before.get(key)?.length ?? 0).forEach(spec => {
-			const items = bulkState(player).items;
-			const exact = items.findIndex(entry => !!entry && ItemSpec.equals(entry, spec));
-			const idx = exact >= 0 ? exact : items.findIndex(entry => !!entry && wornItemKey(entry) === key);
+			const idx = bulkState(player).items.findIndex(entry => !!entry && sameBulkItem(entry, spec));
 			if (idx >= 0) removeBulkItemByIndex(player, idx, true);
 		});
 	});
@@ -141,7 +142,8 @@ export const moveBulkItemsForGearChange = (player: Player<any>, previous: Gear, 
 	if (unequipped.length) addBulkItems(player, unequipped, true);
 };
 
-export const updateBulkItem = (player: Player<any>, idx: number, newItem: ItemSpec) => {
+export const updateBulkItem = (player: Player<any>, idx: number, pickedItem: ItemSpec) => {
+	const newItem = bulkItemSpec(pickedItem);
 	const equippedItem = lookupItem(player, newItem);
 	if (!equippedItem) {
 		patchBulkState(player, {}, ['items']);
@@ -209,7 +211,7 @@ export const removeBulkItemByIndex = (player: Player<any>, idx: number, silent =
 };
 
 export const removeBulkItem = (player: Player<any>, item: ItemSpec) => {
-	const idx = bulkState(player).items.findIndex(spec => !!spec && ItemSpec.equals(spec, item));
+	const idx = bulkState(player).items.findIndex(spec => !!spec && sameBulkItem(spec, item));
 	if (idx >= 0) removeBulkItemByIndex(player, idx);
 };
 
@@ -220,7 +222,7 @@ export const clearBulkItems = (player: Player<any>) => {
 	patchBulkState(player, { items: [] }, ['items']);
 };
 
-export const hasBulkItem = (player: Player<any>, item: ItemSpec): boolean => bulkState(player).items.some(spec => !!spec && ItemSpec.equals(spec, item));
+export const hasBulkItem = (player: Player<any>, item: ItemSpec): boolean => bulkState(player).items.some(spec => !!spec && sameBulkItem(spec, item));
 
 export const loadEquippedBulkItems = (player: Player<any>) => {
 	if (bulkState(player).isRunning) {

@@ -135,8 +135,9 @@ sees every item. A green Go test therefore does not prove the request carries wh
 "selected bulk item … is missing from the database" for an item the request did not ship. Core code that reads an item
 the player does not wear gets nil.
 
-- In Gear mode the bulk database holds the baseline gear, `BulkSettings.items` (a selected spec's own enchant and
-  suffix included) and the enchant pool. `makeBulkItemDatabaseFromSpecs` builds it on both paths. It is never built
+- In Gear mode the bulk database holds the baseline gear, `BulkSettings.items` (a selected spec's suffix included)
+  and the enchant pool. The batch list holds a pick without an enchant (`bulkItemSpec` in `gear/items.ts`): an import's
+  or the worn gear's enchant is left out where the item joins the list, and a stored list loses its enchants on load. `makeBulkItemDatabaseFromSpecs` builds it on both paths. It is never built
   from the generated candidates. An id a generated candidate can carry reaches the workers only through
   `BulkSettings`.
 - A Builds request builds it from its baseline (`baselineGear`, or the live gear when unset) and its explicit
